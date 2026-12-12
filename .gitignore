@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.env.local
+*.pem
+*credentials*
+
+# Build output
+dist/
+*.exe
+
+# Diagnostic traces stay out of git
+*.jsonl
+
+# Dependencies
+vendor/
+node_modules/
+
+# IDE and OS
+.idea/
+.vscode/
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+
+# Impeccable working files
+.impeccable/questions/
+.impeccable/review/
+.playwright-mcp/
+
+# Device tokens and database dumps
+chronik-token-*.txt
+*.sql.gz

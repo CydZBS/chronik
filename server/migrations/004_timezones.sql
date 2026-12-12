@@ -1,0 +1,4 @@
+CREATE TABLE timezones (
+  from_date DATE PRIMARY KEY,
+  zone VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

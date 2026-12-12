@@ -1,0 +1,7 @@
+CREATE TABLE rules (
+  device VARCHAR(64) NOT NULL DEFAULT '',
+  app VARCHAR(128) NOT NULL,
+  profile VARCHAR(64) NOT NULL DEFAULT '',
+  category VARCHAR(16) NOT NULL,
+  PRIMARY KEY (device, app, profile)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

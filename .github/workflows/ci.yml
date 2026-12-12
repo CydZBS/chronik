@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - name: Test
+        working-directory: agent
+        run: go test ./...
+      - name: Vet for Windows
+        working-directory: agent
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: go vet ./...
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql
+      - name: Test
+        run: scripts/test-server.sh
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [agent, server]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: agent/go.mod
+          cache: false
+      - name: Build the agent
+        working-directory: agent
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=${GITHUB_REF_NAME}" -o ../dist/chronik-agent.exe ./cmd/chronik-agent
+      - name: Package
+        run: |
+          cp scripts/installer.bat scripts/desinstaller.bat scripts/lancer-diag.bat dist/
+          cd dist && zip chronik-agent-windows.zip chronik-agent.exe installer.bat desinstaller.bat lancer-diag.bat
+          sha256sum chronik-agent-windows.zip chronik-agent.exe > SHA256SUMS
+      - name: Attest the build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/chronik-agent-windows.zip
+            dist/chronik-agent.exe
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/chronik-agent-windows.zip dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes

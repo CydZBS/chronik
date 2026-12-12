@@ -1,0 +1,10 @@
+{
+  "colorMeta": {
+    "yellow": {"role": "band, login, low-data notice, hover"},
+    "ink": {"role": "text, rules, every data mark"},
+    "blue": {"role": "focus outline only"},
+    "red": {"role": "current moment only"}
+  },
+  "motion": {"signature": "strips wipe in once, left to right, 600 ms ease-out, row by row; disabled with reduced motion"},
+  "focus": {"outline": "3px solid #2a5cff", "offset": "2px"}
+}
